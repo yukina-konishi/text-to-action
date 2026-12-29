@@ -1,0 +1,20 @@
+{
+  "title": "TU Wien Master's Application",
+  "questions": [
+    { "id": "finished", "text": "Have you finished your Bachelor's degree?",
+      "options": [{ "label": "Yes", "value": "yes" }, { "label": "No", "value": "no" }] },
+    { "id": "citizen", "text": "What is your citizenship?",
+      "options": [{ "label": "EU/EEA", "value": "eu" }, { "label": "Non-EU/EEA", "value": "non_eu" }] }
+  ],
+  "overall_flow": ["Check requirements", "Prepare documents", "Apply", "Enrol"],
+  "checklist_items": [
+    { "title": "Finish your degree before applying", "condition_q": "finished", "condition_val": "no", "reason": "You haven't finished yet" },
+    { "title": "Prepare your application documents", "is_always_required": true },
+    { "title": "Apply between February and end of July", "condition_q": "citizen", "condition_val": "eu", "reason": "EU/EEA application period" },
+    { "title": "Apply between January 16 and July 15", "condition_q": "citizen", "condition_val": "non_eu", "reason": "Non-EU/EEA application period" }
+  ],
+  "deadlines": [
+    { "date": "2027-07-15", "label": "Non-EU/EEA winter deadline" },
+    { "date": "2027-07-31", "label": "EU/EEA winter deadline" }
+  ]
+}

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text to Actions - Magic Potion Converter</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Full-screen smoke transition overlay (Step 1 -> Step 2) -->
+    <div id="smoke-overlay" class="smoke-overlay hidden">
+        <div class="smoke-cloud c1"></div>
+        <div class="smoke-cloud c2"></div>
+        <div class="smoke-cloud c3"></div>
+        <div class="smoke-cloud c4"></div>
+        <div class="smoke-cloud c5"></div>
+        <p class="smoke-text">✨ Brewing your action plan... ✨</p>
+    </div>
+
+    <!-- Poof / Pop transition overlay (Step 2 -> Step 3) -->
+    <div id="poof-overlay" class="poof-overlay hidden">
+        <div class="poof-burst">
+            <span class="poof-star s1">✦</span>
+            <span class="poof-star s2">★</span>
+            <span class="poof-star s3">✧</span>
+            <span class="poof-star s4">★</span>
+            <span class="poof-star s5">✦</span>
+            <span class="poof-text">POOF! ✨</span>
+        </div>
+    </div>
+
+    <header class="app-header">
+        <h1>Text to Actions</h1>
+        <p class="subtitle">Drop your complex guidelines into the cauldron and brew a simple plan.</p>
+    </header>
+
+    <main class="container">
+        <!-- STEP 1: Input Section -->
+        <section id="step-input" class="card active">
+            <h2>1. Add Your Ingredients</h2>
+            <p class="helper">Drop a file, paste a link, or add text. Then click the magic wand!</p>
+
+            <form id="analyze-form">
+                <div class="input-row-grid">
+                    <!-- Choose File -->
+                    <div class="input-box">
+                        <label for="pdf_file" class="input-box-title">Choose File</label>
+                        <label for="pdf_file" class="input-box-dropzone" id="file-dropzone">
+                            <span class="dropzone-icon">📜</span>
+                            <span id="file-name-display" class="dropzone-text">Click to upload PDF</span>
+                            <input type="file" id="pdf_file" name="pdf_file" accept=".pdf" class="hidden-file-input">
+                        </label>
+                    </div>
+
+                    <!-- Paste Link -->
+                    <div class="input-box">
+                        <label for="url_input" class="input-box-title">Paste Link</label>
+                        <div class="input-box-inner">
+                            <input type="url" id="url_input" name="url_input" placeholder="https://www.tuwien.at/...">
+                        </div>
+                    </div>
+
+                    <!-- Input Text -->
+                    <div class="input-box">
+                        <label for="text_input" class="input-box-title">Input Text</label>
+                        <div class="input-box-inner">
+                            <textarea id="text_input" name="text_input" placeholder="Paste the dense rules here..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cauldron & Magic Wand Area -->
+                <div class="brewing-stage">
+                    <div class="cauldron-wrapper" id="cauldron-wrapper">
+                        <!-- Smoke particles coming out of the pot -->
+                        <div class="pot-smoke-container" id="pot-smoke-container"></div>
+
+                        <!-- Cute Potion Making Pot SVG -->
+                        <svg class="cauldron-svg" viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg" aria-label="Magic cauldron">
+                            <!-- Shadow -->
+                            <ellipse cx="110" cy="164" rx="70" ry="10" fill="rgba(58, 50, 143, 0.14)"/>
+                            <!-- Feet -->
+                            <path d="M70 142 L58 162 L78 162 L86 146 Z" fill="#23213A"/>
+                            <path d="M150 142 L162 162 L142 162 L134 146 Z" fill="#23213A"/>
+                            <!-- Side handles -->
+                            <path d="M36 90 C18 90, 18 118, 38 118" fill="none" stroke="#3A328F" stroke-width="7" stroke-linecap="round"/>
+                            <path d="M184 90 C202 90, 202 118, 182 118" fill="none" stroke="#3A328F" stroke-width="7" stroke-linecap="round"/>
+                            <!-- Pot body -->
+                            <ellipse cx="110" cy="108" rx="76" ry="52" fill="#2E2A4A"/>
+                            <!-- Highlight on pot -->
+                            <path d="M56 105 C56 80, 72 72, 82 70" fill="none" stroke="#4F46B8" stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+                            <!-- Decorative band -->
+                            <path d="M38 104 Q110 124 182 104" fill="none" stroke="#F2A93B" stroke-width="3" stroke-dasharray="6 6" opacity="0.7"/>
+                            <!-- Rim -->
+                            <ellipse cx="110" cy="60" rx="68" ry="18" fill="#23213A"/>
+                            <ellipse cx="110" cy="60" rx="58" ry="13" fill="#4ADE80" class="potion-liquid"/>
+                            <!-- Bubbles -->
+                            <circle cx="92" cy="59" r="5" fill="#BBF7D0" class="bubble b1"/>
+                            <circle cx="122" cy="62" r="4" fill="#BBF7D0" class="bubble b2"/>
+                            <circle cx="108" cy="54" r="3" fill="#DCFCE7" class="bubble b3"/>
+                        </svg>
+                    </div>
+
+                    <!-- Magic Wand Submit Button -->
+                    <button type="submit" id="convert-btn" class="wand-btn" title="Click to brew your action plan!">
+                        <svg class="wand-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Sparkles around wand -->
+                            <text x="12" y="34" font-size="18" class="wand-sparkle sp1">✨</text>
+                            <text x="72" y="24" font-size="14" class="wand-sparkle sp2">✦</text>
+                            <text x="20" y="88" font-size="12" class="wand-sparkle sp3">★</text>
+                            <!-- Wand stick -->
+                            <line x1="34" y1="36" x2="96" y2="98" stroke="#4F46B8" stroke-width="10" stroke-linecap="round"/>
+                            <line x1="34" y1="36" x2="96" y2="98" stroke="#3A328F" stroke-width="4" stroke-linecap="round" opacity="0.4"/>
+                            <!-- Wand tip star -->
+                            <path d="M32 16 L37 29 L50 30 L39 38 L42 51 L32 43 L22 51 L25 38 L14 30 L27 29 Z" fill="#F2A93B" stroke="#23213A" stroke-width="2" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="wand-label">Click the Wand!</span>
+                    </button>
+                </div>
+            </form>
+
+            <div class="sample-btn-wrap">
+                <button type="button" id="sample-btn" class="btn-secondary sample-btn">Load TU Wien Sample (Demo)</button>
+            </div>
+
+            <p id="loading-msg" class="loading hidden">Stirring the potion and building your questions...</p>
+            <p id="error-msg" class="error hidden"></p>
+        </section>
+
+        <!-- STEP 2: One-by-One Question Section -->
+        <section id="step-question" class="card hidden">
+            <div class="question-layout">
+                <div class="question-main">
+                    <h2 id="q-text" class="question-title"></h2>
+                    <div id="q-options" class="options-grid"></div>
+
+                    <div class="q-nav-row">
+                        <button type="button" id="q-back-btn" class="btn-ghost hidden">← Back</button>
+                    </div>
+
+                    <div class="q-progress-footer">
+                        <div class="progress-header-row">
+                            <span class="progress-label">Progress</span>
+                            <span id="q-progress-count" class="progress-count">1 / 5</span>
+                        </div>
+                        <div class="progress-track">
+                            <div id="q-progress-fill" class="progress-fill"></div>
+                        </div>
+                        <p id="q-remaining" class="progress-remaining"></p>
+                    </div>
+                </div>
+
+                <!-- Wizard on the right facing left towards the question -->
+                <div class="wizard-side">
+                    <svg class="wizard-svg" viewBox="0 0 220 300" xmlns="http://www.w3.org/2000/svg" aria-label="Friendly wizard looking left">
+                        <!-- Magic flame / glow in left hand -->
+                        <path d="M52 130 C30 110, 32 82, 50 66 C48 84, 62 90, 62 112 C74 102, 76 122, 62 136 Z" fill="#F2A93B" opacity="0.85" class="wizard-flame"/>
+                        <circle cx="48" cy="100" r="3" fill="#FFFDF8" class="wand-sparkle sp1"/>
+                        <circle cx="62" cy="84" r="2.5" fill="#FFFDF8" class="wand-sparkle sp2"/>
+                        <!-- Cape back -->
+                        <path d="M115 110 L170 278 L135 282 L105 130 Z" fill="#23213A"/>
+                        <!-- Robe body -->
+                        <path d="M98 118 L142 118 L160 280 L68 280 Z" fill="#3A328F"/>
+                        <!-- Robe front panel -->
+                        <path d="M108 118 L132 118 L138 280 L96 280 Z" fill="#ECEAFB" opacity="0.85"/>
+                        <!-- Belt -->
+                        <path d="M92 178 Q118 186 144 178" fill="none" stroke="#F2A93B" stroke-width="6" stroke-linecap="round"/>
+                        <!-- Left sleeve extending left -->
+                        <path d="M96 128 L56 148 L64 166 L104 148 Z" fill="#4F46B8"/>
+                        <!-- Hand -->
+                        <circle cx="54" cy="154" r="8" fill="#FCD5B5"/>
+                        <!-- Beard -->
+                        <path d="M96 92 C90 120, 92 162, 118 168 C134 152, 134 118, 128 92 Z" fill="#F3F4F6"/>
+                        <!-- Face facing left -->
+                        <circle cx="110" cy="86" r="20" fill="#FCD5B5"/>
+                        <!-- Eye facing left -->
+                        <circle cx="101" cy="84" r="2.5" fill="#23213A"/>
+                        <!-- Cute smile facing left -->
+                        <path d="M97 92 Q102 96 107 92" fill="none" stroke="#23213A" stroke-width="2" stroke-linecap="round"/>
+                        <!-- Wizard Hat -->
+                        <ellipse cx="114" cy="72" rx="42" ry="9" fill="#4F46B8"/>
+                        <path d="M84 71 L114 14 L142 71 Z" fill="#4F46B8"/>
+                        <path d="M114 14 C128 16, 138 28, 134 38 C126 30, 120 34, 116 42 Z" fill="#4F46B8"/>
+                        <!-- Hat band -->
+                        <path d="M89 65 Q114 70 139 65" fill="none" stroke="#23213A" stroke-width="5"/>
+                        <!-- Collar clasp -->
+                        <circle cx="128" cy="122" r="5" fill="#F2A93B"/>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 3: Result Section -->
+        <section id="step-result" class="card hidden">
+            <div class="result-header-row">
+                <h2 id="res-title">Your Personal Action Plan</h2>
+                <!-- Small Wizard on the right -->
+                <svg class="wizard-svg-small" viewBox="0 0 220 300" xmlns="http://www.w3.org/2000/svg" aria-label="Small wizard">
+                    <path d="M52 130 C30 110, 32 82, 50 66 C48 84, 62 90, 62 112 C74 102, 76 122, 62 136 Z" fill="#F2A93B" opacity="0.85" class="wizard-flame"/>
+                    <path d="M115 110 L170 278 L135 282 L105 130 Z" fill="#23213A"/>
+                    <path d="M98 118 L142 118 L160 280 L68 280 Z" fill="#3A328F"/>
+                    <path d="M108 118 L132 118 L138 280 L96 280 Z" fill="#ECEAFB" opacity="0.85"/>
+                    <path d="M92 178 Q118 186 144 178" fill="none" stroke="#F2A93B" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M96 128 L56 148 L64 166 L104 148 Z" fill="#4F46B8"/>
+                    <circle cx="54" cy="154" r="8" fill="#FCD5B5"/>
+                    <path d="M96 92 C90 120, 92 162, 118 168 C134 152, 134 118, 128 92 Z" fill="#F3F4F6"/>
+                    <circle cx="110" cy="86" r="20" fill="#FCD5B5"/>
+                    <circle cx="101" cy="84" r="2.5" fill="#23213A"/>
+                    <path d="M97 92 Q102 96 107 92" fill="none" stroke="#23213A" stroke-width="2" stroke-linecap="round"/>
+                    <ellipse cx="114" cy="72" rx="42" ry="9" fill="#4F46B8"/>
+                    <path d="M84 71 L114 14 L142 71 Z" fill="#4F46B8"/>
+                    <path d="M89 65 Q114 70 139 65" fill="none" stroke="#23213A" stroke-width="5"/>
+                    <circle cx="128" cy="122" r="5" fill="#F2A93B"/>
+                </svg>
+            </div>
+
+            <div class="tab-bar">
+                <button type="button" id="tab-flow" class="tab-btn active">1. Overall Flow & Deadlines</button>
+                <button type="button" id="tab-checklist" class="tab-btn">2. Action Checklist</button>
+            </div>
+
+            <div id="panel-flow" class="tab-panel">
+                <div class="result-block">
+                    <h3 id="res-flow-heading">Overall Flow</h3>
+                    <div id="res-flow" class="flow-container"></div>
+                </div>
+
+                <div class="result-block">
+                    <h3>Key Deadlines</h3>
+                    <div id="res-deadlines-legend" class="deadlines-legend"></div>
+                    <div id="res-calendars" class="calendars-strip"></div>
+                </div>
+
+                <div class="nav-row right">
+                    <button type="button" id="goto-checklist-btn" class="btn-primary inline-btn">
+                        Next: View Action Checklist →
+                    </button>
+                </div>
+            </div>
+
+            <div id="panel-checklist" class="tab-panel hidden">
+                <div class="result-block">
+                    <h3>Your Numbered Action Checklist</h3>
+                    <div id="res-checklist" class="checklist-container"></div>
+                </div>
+
+                <div class="nav-row left">
+                    <button type="button" id="goto-flow-btn" class="btn-secondary inline-btn">
+                        ← Back to Overall Flow & Deadlines
+                    </button>
+                </div>
+            </div>
+
+            <p class="disclaimer">
+                Always check the official application page before applying.
+            </p>
+
+            <button type="button" id="restart-btn" class="btn-secondary restart-btn">Brew Another Document</button>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
