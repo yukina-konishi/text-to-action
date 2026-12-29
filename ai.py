@@ -73,6 +73,10 @@ def analyze_guidelines(raw_text: str) -> dict:
     template = load_template()
     system_instruction = (
         f"{template['system_prompt']}\n\n"
+        "IMPORTANT LANGUAGE RULE: Regardless of the language of the input text, "
+        "you MUST respond strictly in English. Translate all titles, questions, "
+        "option labels, overall flow steps, checklist items, reasons, and deadline labels "
+        "into plain English.\n\n"
         "IMPORTANT: Always return at least 3 (and at most 5) screening questions in "
         "'questions' whenever any eligibility, deadline, document, or residency condition "
         "could vary. Never return an empty 'questions' list for an application guideline.\n\n"
@@ -96,7 +100,7 @@ def analyze_guidelines(raw_text: str) -> dict:
             )
             print(f"Used model: {model}", flush=True)
             parsed = json.loads(response.text)
-            workflow = _normalize_workflow(parsed, cleaned[:80])
+            workflow = _normalize_workflow(parsed, "Application Action Plan")
 
             # One quick retry if the model skipped questions on a URL/short input
             if not workflow["questions"]:
@@ -105,7 +109,8 @@ def analyze_guidelines(raw_text: str) -> dict:
                     contents=[
                         "Convert these guidelines into a workflow AND generate 3-5 "
                         "multiple-choice screening questions in `questions` so users can "
-                        f"filter their checklist:\n\n{source_note}"
+                        "filter their checklist. Remember to write ALL text strictly in English:\n\n"
+                        f"{source_note}"
                     ],
                     config=types.GenerateContentConfig(
                         system_instruction=system_instruction,
@@ -113,7 +118,7 @@ def analyze_guidelines(raw_text: str) -> dict:
                         temperature=0.3,
                     ),
                 )
-                workflow = _normalize_workflow(json.loads(retry.text), cleaned[:80])
+                workflow = _normalize_workflow(json.loads(retry.text), "Application Action Plan")
 
             return workflow
         except errors.APIError as e:
