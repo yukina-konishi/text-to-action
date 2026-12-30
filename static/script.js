@@ -27,14 +27,14 @@ function triggerPotSmoke(puffCount = 6) {
         setTimeout(() => {
             const puff = document.createElement("div");
             puff.className = "smoke-puff";
-            const size = 24 + Math.random() * 28;
+            const size = 28 + Math.random() * 32;
             puff.style.width = `${size}px`;
             puff.style.height = `${size}px`;
-            puff.style.left = `${30 + Math.random() * 50}%`;
-            puff.style.setProperty("--dx", `${(Math.random() - 0.5) * 70}px`);
+            puff.style.left = `${28 + Math.random() * 44}%`;
+            puff.style.setProperty("--dx", `${(Math.random() - 0.5) * 75}px`);
             potSmokeContainer.appendChild(puff);
-            setTimeout(() => puff.remove(), 1600);
-        }, i * 110);
+            setTimeout(() => puff.remove(), 2500);
+        }, i * 120);
     }
 }
 
