@@ -1,12 +1,16 @@
 let analysisData = null;
 let currentQIndex = 0;
 let userAnswers = {};
+let historyItems = [];
 
-const DEADLINE_COLORS = ["#EA580C", "#2563EB", "#9333EA", "#DC2626", "#0D9488"];
+const DEADLINE_COLORS = ["#EA580C", "#2563EB", "#9333EA", "#DC2626", "#0D9488", "#CA8A04", "#DB2777"];
 
 const stepInput = document.getElementById("step-input");
 const stepQuestion = document.getElementById("step-question");
 const stepResult = document.getElementById("step-result");
+const stepHistory = document.getElementById("step-history");
+const historyBtnBar = document.getElementById("history-btn-bar");
+const openHistoryBtn = document.getElementById("open-history-btn");
 
 const tabFlow = document.getElementById("tab-flow");
 const tabChecklist = document.getElementById("tab-checklist");
@@ -17,6 +21,31 @@ const smokeOverlay = document.getElementById("smoke-overlay");
 const poofOverlay = document.getElementById("poof-overlay");
 const potSmokeContainer = document.getElementById("pot-smoke-container");
 const fileNameDisplay = document.getElementById("file-name-display");
+
+const pdfInput = document.getElementById("pdf_file");
+const urlInput = document.getElementById("url_input");
+const textInput = document.getElementById("text_input");
+
+// =========================================
+// Helper: Toggle History Button Bar
+// =========================================
+function updateHistoryButtonVisibility(activeStep) {
+    // Only show on Step 1 (input) and Step 3 (result)
+    const shouldShow = activeStep === "input" || activeStep === "result";
+    historyBtnBar.classList.toggle("hidden", !shouldShow);
+}
+
+function goHome() {
+    stepResult.classList.add("hidden");
+    stepHistory.classList.add("hidden");
+    stepQuestion.classList.add("hidden");
+    stepInput.classList.remove("hidden");
+    updateHistoryButtonVisibility("input");
+    document.getElementById("analyze-form").reset();
+    if (fileNameDisplay) {
+        fileNameDisplay.textContent = "Click to upload PDF";
+    }
+}
 
 // =========================================
 // Potion Animations
@@ -44,12 +73,8 @@ function playSmokeTransition(callback) {
         return;
     }
     smokeOverlay.classList.remove("hidden");
-    setTimeout(() => {
-        callback();
-    }, 650);
-    setTimeout(() => {
-        smokeOverlay.classList.add("hidden");
-    }, 1400);
+    setTimeout(() => callback(), 650);
+    setTimeout(() => smokeOverlay.classList.add("hidden"), 1400);
 }
 
 function playPoofTransition(callback) {
@@ -58,18 +83,26 @@ function playPoofTransition(callback) {
         return;
     }
     poofOverlay.classList.remove("hidden");
-    setTimeout(() => {
-        callback();
-    }, 420);
-    setTimeout(() => {
-        poofOverlay.classList.add("hidden");
-    }, 920);
+    setTimeout(() => callback(), 420);
+    setTimeout(() => poofOverlay.classList.add("hidden"), 920);
 }
 
-// Input listeners -> make the cauldron smoke!
-document.getElementById("pdf_file").addEventListener("change", (e) => {
+// =========================================
+// Single-input enforcement + smoke effect
+// =========================================
+function clearOtherInputs(keep) {
+    if (keep !== "pdf") {
+        pdfInput.value = "";
+        fileNameDisplay.textContent = "Click to upload PDF";
+    }
+    if (keep !== "url") urlInput.value = "";
+    if (keep !== "text") textInput.value = "";
+}
+
+pdfInput.addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (file) {
+        clearOtherInputs("pdf");
         fileNameDisplay.textContent = file.name;
         triggerPotSmoke(8);
     } else {
@@ -78,7 +111,10 @@ document.getElementById("pdf_file").addEventListener("change", (e) => {
 });
 
 let urlSmokeTimer = null;
-document.getElementById("url_input").addEventListener("input", (e) => {
+urlInput.addEventListener("input", (e) => {
+    if (e.target.value.trim().length > 0) {
+        clearOtherInputs("url");
+    }
     if (e.target.value.trim().length > 3) {
         clearTimeout(urlSmokeTimer);
         urlSmokeTimer = setTimeout(() => triggerPotSmoke(4), 350);
@@ -86,7 +122,10 @@ document.getElementById("url_input").addEventListener("input", (e) => {
 });
 
 let textSmokeTimer = null;
-document.getElementById("text_input").addEventListener("input", (e) => {
+textInput.addEventListener("input", (e) => {
+    if (e.target.value.trim().length > 0) {
+        clearOtherInputs("text");
+    }
     if (e.target.value.trim().length > 5) {
         clearTimeout(textSmokeTimer);
         textSmokeTimer = setTimeout(() => triggerPotSmoke(4), 450);
@@ -109,7 +148,6 @@ tabChecklist.addEventListener("click", () => showTab("checklist"));
 document.getElementById("goto-checklist-btn").addEventListener("click", () => showTab("checklist"));
 document.getElementById("goto-flow-btn").addEventListener("click", () => showTab("flow"));
 
-// Back button handler
 document.getElementById("q-back-btn").addEventListener("click", () => {
     if (currentQIndex > 0) {
         currentQIndex--;
@@ -117,14 +155,29 @@ document.getElementById("q-back-btn").addEventListener("click", () => {
     }
 });
 
+document.getElementById("restart-btn").addEventListener("click", goHome);
+document.getElementById("history-home-btn").addEventListener("click", goHome);
 
+// =========================================
 // Form submission handler (Magic Wand click)
+// =========================================
 document.getElementById("analyze-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const formData = new FormData(e.target);
     const loadingMsg = document.getElementById("loading-msg");
     const errorMsg = document.getElementById("error-msg");
     const convertBtn = document.getElementById("convert-btn");
+
+    const hasPdf = pdfInput.files && pdfInput.files.length > 0;
+    const hasUrl = urlInput.value.trim().length > 0;
+    const hasText = textInput.value.trim().length > 0;
+
+    if (!hasPdf && !hasUrl && !hasText) {
+        errorMsg.textContent = "Please provide one input (PDF, URL, or Text) first.";
+        errorMsg.classList.remove("hidden");
+        return;
+    }
+
+    const formData = new FormData(e.target);
 
     errorMsg.classList.add("hidden");
     loadingMsg.classList.remove("hidden");
@@ -150,9 +203,11 @@ function startSession(data) {
     currentQIndex = 0;
     userAnswers = {};
     stepInput.classList.add("hidden");
+    stepHistory.classList.add("hidden");
 
     if (analysisData.questions && analysisData.questions.length > 0) {
         stepQuestion.classList.remove("hidden");
+        updateHistoryButtonVisibility("question");
         renderQuestion();
     } else {
         renderResult();
@@ -169,7 +224,7 @@ function renderQuestion() {
     const optionsDiv = document.getElementById("q-options");
     optionsDiv.innerHTML = "";
 
-    q.options.forEach(opt => {
+    q.options.forEach((opt) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "option-btn";
@@ -186,7 +241,6 @@ function renderQuestion() {
     optionsDiv.appendChild(notSureBtn);
 
     document.getElementById("q-back-btn").classList.toggle("hidden", currentQIndex === 0);
-
     document.getElementById("q-progress-count").textContent = `${currentNum} / ${total}`;
     document.getElementById("q-progress-fill").style.width = `${(currentNum / total) * 100}%`;
     document.getElementById("q-remaining").textContent =
@@ -208,6 +262,7 @@ function selectAnswer(qId, value) {
 
 function renderResult() {
     stepResult.classList.remove("hidden");
+    updateHistoryButtonVisibility("result");
     showTab("flow");
     document.getElementById("res-title").textContent = analysisData.title || "Your Personal Action Plan";
 
@@ -221,9 +276,12 @@ function renderResult() {
         const card = document.createElement("div");
         card.className = "flow-card";
         const title = typeof item === "string" ? item : item.step;
-        const detail = typeof item === "string" ? "" : (item.detail || "");
+        const detail = typeof item === "string" ? "" : item.detail || "";
 
-        for (const [cls, text] of [["flow-card-title", `${idx + 1}. ${title}`], ["flow-card-detail", detail]]) {
+        for (const [cls, text] of [
+            ["flow-card-title", `${idx + 1}. ${title}`],
+            ["flow-card-detail", detail],
+        ]) {
             const line = document.createElement("div");
             line.className = cls;
             line.textContent = text;
@@ -244,13 +302,19 @@ function renderResult() {
     const deadlines = analysisData.deadlines || [];
     const block = document.getElementById("res-calendars").closest(".result-block");
     block.classList.toggle("hidden", deadlines.length === 0);
-    if (deadlines.length > 0) renderMultiCalendars(deadlines);
+    if (deadlines.length > 0) {
+        renderMultiCalendars(
+            deadlines,
+            document.getElementById("res-deadlines-legend"),
+            document.getElementById("res-calendars")
+        );
+    }
 
     // 3. Numbered action checklist with reasons
     const checklistDiv = document.getElementById("res-checklist");
     checklistDiv.innerHTML = "";
 
-    const filteredItems = (analysisData.checklist_items || []).filter(item => {
+    const filteredItems = (analysisData.checklist_items || []).filter((item) => {
         if (item.is_always_required) return true;
         const ans = userAnswers[item.condition_q];
         return ans === item.condition_val || ans === "not_sure";
@@ -290,9 +354,8 @@ function renderResult() {
     });
 }
 
-function renderMultiCalendars(deadlines) {
-    const legendDiv = document.getElementById("res-deadlines-legend");
-    const stripDiv = document.getElementById("res-calendars");
+// Reusable multi-month calendar renderer (supports multiple colors on the same date)
+function renderMultiCalendars(deadlines, legendDiv, stripDiv) {
     legendDiv.innerHTML = "";
     stripDiv.innerHTML = "";
 
@@ -308,17 +371,24 @@ function renderMultiCalendars(deadlines) {
     let maxDate = new Date(today.getFullYear(), today.getMonth(), 1);
 
     deadlines.forEach((dl, idx) => {
-        const color = DEADLINE_COLORS[idx % DEADLINE_COLORS.length];
+        const color = dl.color || DEADLINE_COLORS[idx % DEADLINE_COLORS.length];
         const parsed = new Date(dl.date + "T00:00:00");
         if (isNaN(parsed)) return;
 
         const key = formatDateKey(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
-        deadlineMap[key] = { label: dl.label, date: key, color };
+        const displayLabel = dl.sourceTitle ? `[${dl.sourceTitle}] ${dl.label}` : dl.label;
+
+        if (!deadlineMap[key]) {
+            deadlineMap[key] = { items: [{ label: displayLabel, color }] };
+        } else {
+            deadlineMap[key].items.push({ label: displayLabel, color });
+        }
+
         if (parsed > maxDate) maxDate = parsed;
 
         const item = document.createElement("div");
         item.className = "legend-item";
-        item.innerHTML = `<span class="legend-dot" style="background:${color}"></span> ${dl.date} — ${dl.label}`;
+        item.innerHTML = `<span class="legend-dot" style="background:${color}"></span> ${dl.date} — ${displayLabel}`;
         legendDiv.appendChild(item);
     });
 
@@ -367,13 +437,22 @@ function createMonthCard(year, month, todayKey, deadlineMap) {
             cell.classList.add("today");
             cell.title = "Today";
         } else if (deadlineMap[key]) {
-            const info = deadlineMap[key];
+            const entries = deadlineMap[key].items;
+            const uniqueColors = [...new Set(entries.map((e) => e.color))];
+
             cell.classList.add("deadline");
-            cell.style.backgroundColor = info.color;
+            if (uniqueColors.length === 1) {
+                cell.style.backgroundColor = uniqueColors[0];
+            } else {
+                // 여러 지원서의 마감일이 같은 날에 겹치면 색을 균등 분할해서 표시
+                const step = 100 / uniqueColors.length;
+                const stops = uniqueColors.map((c, i) => `${c} ${i * step}% ${(i + 1) * step}%`);
+                cell.style.background = `linear-gradient(135deg, ${stops.join(", ")})`;
+            }
 
             const tooltip = document.createElement("span");
             tooltip.className = "cal-tooltip";
-            tooltip.textContent = info.label;
+            tooltip.textContent = entries.map((e) => e.label).join(" | ");
             cell.appendChild(tooltip);
         }
 
@@ -390,11 +469,182 @@ function formatDateKey(year, month, day) {
     return `${year}-${mm}-${dd}`;
 }
 
-document.getElementById("restart-btn").addEventListener("click", () => {
+// =========================================
+// History & Compare Feature
+// =========================================
+openHistoryBtn.addEventListener("click", openHistoryPage);
+
+async function openHistoryPage() {
+    stepInput.classList.add("hidden");
     stepResult.classList.add("hidden");
-    stepInput.classList.remove("hidden");
-    document.getElementById("analyze-form").reset();
-    if (fileNameDisplay) {
-        fileNameDisplay.textContent = "Click to upload PDF";
+    stepHistory.classList.remove("hidden");
+    updateHistoryButtonVisibility("history");
+
+    document.getElementById("compare-results").classList.add("hidden");
+    document.getElementById("history-error-msg").classList.add("hidden");
+
+    await loadHistoryList();
+}
+
+async function loadHistoryList() {
+    const listDiv = document.getElementById("history-list");
+    const emptyMsg = document.getElementById("history-empty-msg");
+    listDiv.innerHTML = "";
+
+    try {
+        const res = await fetch("/api/history");
+        historyItems = await res.json();
+
+        if (!historyItems.length) {
+            emptyMsg.classList.remove("hidden");
+            return;
+        }
+        emptyMsg.classList.add("hidden");
+
+        historyItems.forEach((item) => {
+            const row = document.createElement("div");
+            row.className = "history-row";
+
+            const label = document.createElement("label");
+            label.className = "history-check-label";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "history-checkbox";
+            checkbox.value = item.id;
+
+            const textWrap = document.createElement("div");
+            textWrap.className = "history-text-wrap";
+
+            const titleSpan = document.createElement("span");
+            titleSpan.className = "history-item-title";
+            titleSpan.textContent = item.title;
+
+            const dateSpan = document.createElement("span");
+            dateSpan.className = "history-item-date";
+            dateSpan.textContent = item.created_at;
+
+            textWrap.appendChild(titleSpan);
+            textWrap.appendChild(dateSpan);
+
+            label.appendChild(checkbox);
+            label.appendChild(textWrap);
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "history-delete-btn";
+            delBtn.title = "Delete this saved plan";
+            delBtn.textContent = "Delete";
+            delBtn.addEventListener("click", () => deleteHistoryItem(item.id));
+
+            row.appendChild(label);
+            row.appendChild(delBtn);
+            listDiv.appendChild(row);
+        });
+    } catch (err) {
+        const errMsg = document.getElementById("history-error-msg");
+        errMsg.textContent = "Failed to load saved history.";
+        errMsg.classList.remove("hidden");
     }
+}
+
+async function deleteHistoryItem(id) {
+    if (!confirm("Delete this saved application plan?")) return;
+    try {
+        await fetch(`/api/history/${id}`, { method: "DELETE" });
+        document.getElementById("compare-results").classList.add("hidden");
+        await loadHistoryList();
+    } catch (err) {
+        const errMsg = document.getElementById("history-error-msg");
+        errMsg.textContent = "Failed to delete item.";
+        errMsg.classList.remove("hidden");
+    }
+}
+
+document.getElementById("compare-btn").addEventListener("click", () => {
+    const errMsg = document.getElementById("history-error-msg");
+    const compareResults = document.getElementById("compare-results");
+    errMsg.classList.add("hidden");
+
+    const checkedIds = Array.from(document.querySelectorAll(".history-checkbox:checked")).map((cb) =>
+        Number(cb.value)
+    );
+
+    if (checkedIds.length === 0) {
+        errMsg.textContent = "Please select at least one saved plan to compare.";
+        errMsg.classList.remove("hidden");
+        compareResults.classList.add("hidden");
+        return;
+    }
+
+    const selected = historyItems.filter((item) => checkedIds.includes(item.id));
+    renderComparison(selected);
+    compareResults.classList.remove("hidden");
 });
+
+function renderComparison(selectedItems) {
+    const reqGrid = document.getElementById("compare-requirements-grid");
+    reqGrid.innerHTML = "";
+
+    const combinedDeadlines = [];
+
+    selectedItems.forEach((entry, idx) => {
+        const color = DEADLINE_COLORS[idx % DEADLINE_COLORS.length];
+        const data = entry.data || {};
+
+        // 1. Requirements Comparison Card (Required 먼저, Conditional 나중에 정렬)
+        const card = document.createElement("div");
+        card.className = "compare-card";
+        card.style.borderTop = `5px solid ${color}`;
+
+        const heading = document.createElement("h4");
+        heading.className = "compare-card-title";
+        heading.innerHTML = `<span class="legend-dot" style="background:${color}"></span> ${entry.title}`;
+        card.appendChild(heading);
+
+        const reqItems = [...(data.checklist_items || [])].sort((a, b) => {
+            const aReq = a.is_always_required ? 0 : 1;
+            const bReq = b.is_always_required ? 0 : 1;
+            return aReq - bReq;
+        });
+
+        if (reqItems.length === 0) {
+            const p = document.createElement("p");
+            p.className = "helper";
+            p.textContent = "No requirements listed.";
+            card.appendChild(p);
+        } else {
+            const ul = document.createElement("ul");
+            ul.className = "compare-req-list";
+            reqItems.forEach((req) => {
+                const li = document.createElement("li");
+                li.className = req.is_always_required ? "req-always" : "req-cond";
+                const badge = req.is_always_required ? "Required" : "Conditional";
+                li.innerHTML = `<span class="req-badge ${req.is_always_required ? "always" : "cond"}">${badge}</span> ${req.title}`;
+                ul.appendChild(li);
+            });
+            card.appendChild(ul);
+        }
+
+        reqGrid.appendChild(card);
+
+        // 2. Collect Deadlines using the EXACT same color as the requirement card
+        (data.deadlines || []).forEach((dl) => {
+            combinedDeadlines.push({
+                date: dl.date,
+                label: dl.label,
+                sourceTitle: entry.title,
+                color,
+            });
+        });
+    });
+
+    const legendDiv = document.getElementById("compare-deadlines-legend");
+    const stripDiv = document.getElementById("compare-calendars");
+    if (combinedDeadlines.length === 0) {
+        legendDiv.innerHTML = `<p class="helper">No exact deadlines found in the selected plans.</p>`;
+        stripDiv.innerHTML = "";
+    } else {
+        renderMultiCalendars(combinedDeadlines, legendDiv, stripDiv);
+    }
+}
