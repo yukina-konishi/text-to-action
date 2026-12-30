@@ -71,8 +71,7 @@ def analyze():
             return fail("We found very little text in this PDF. It may be scanned, so try pasting the text.")
         if url:
             return fail("We found very little text on this page. Try copying the text and pasting it.")
-        return fail("This text is too short. Add the requirements, steps or deadlines.")
-
+        return fail("This text is too short or doesn't have enough information.")
     try:
         start = time.time()
         parsed = analyze_guidelines(raw_text)
@@ -85,8 +84,7 @@ def analyze():
     if status == "not_application":
         return fail("This doesn't look like an application guide. Try a page about applying or registering.", 422)
     if status == "not_enough_info" or not parsed.get("checklist_items"):
-        return fail("There isn't enough information here. Add the page with the requirements, steps or deadlines.", 422)
-
+        return fail("There isn't enough information to make a plan.", 422)
     return jsonify(parsed)
 
 
