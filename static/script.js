@@ -117,25 +117,6 @@ document.getElementById("q-back-btn").addEventListener("click", () => {
     }
 });
 
-// Load sample data (for testing without an API key)
-document.getElementById("sample-btn").addEventListener("click", async () => {
-    const loadingMsg = document.getElementById("loading-msg");
-    const errorMsg = document.getElementById("error-msg");
-    errorMsg.classList.add("hidden");
-    loadingMsg.classList.remove("hidden");
-    triggerPotSmoke(8);
-
-    try {
-        const res = await fetch("/api/sample");
-        const data = await res.json();
-        playSmokeTransition(() => startSession(data));
-    } catch (err) {
-        errorMsg.textContent = "Failed to load sample data.";
-        errorMsg.classList.remove("hidden");
-    } finally {
-        loadingMsg.classList.add("hidden");
-    }
-});
 
 // Form submission handler (Magic Wand click)
 document.getElementById("analyze-form").addEventListener("submit", async (e) => {
@@ -260,7 +241,10 @@ function renderResult() {
     });
 
     // 2. Multi-month calendar timeline
-    renderMultiCalendars(analysisData.deadlines || []);
+    const deadlines = analysisData.deadlines || [];
+    const block = document.getElementById("res-calendars").closest(".result-block");
+    block.classList.toggle("hidden", deadlines.length === 0);
+    if (deadlines.length > 0) renderMultiCalendars(deadlines);
 
     // 3. Numbered action checklist with reasons
     const checklistDiv = document.getElementById("res-checklist");
