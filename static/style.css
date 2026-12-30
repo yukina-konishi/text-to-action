@@ -216,17 +216,27 @@ h2 {
     position: absolute;
     bottom: 0;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(134, 239, 172, 0.85) 0%, rgba(167, 139, 250, 0.45) 60%, transparent 100%);
-    animation: smokeRise 1.6s ease-out forwards;
+    background: radial-gradient(
+        circle,
+        rgba(74, 222, 128, 0.95) 0%,
+        rgba(139, 92, 246, 0.75) 55%,
+        rgba(79, 70, 184, 0.35) 80%,
+        transparent 100%
+    );
+    filter: blur(1px);
+    animation: smokeRise 2.5s ease-out forwards;
 }
 
 @keyframes smokeRise {
     0% {
-        transform: translate(0, 0) scale(0.4);
-        opacity: 0.9;
+        transform: translate(0, 0) scale(0.5);
+        opacity: 0.95;
+    }
+    40% {
+        opacity: 0.85;
     }
     100% {
-        transform: translate(var(--dx, 0px), -110px) scale(2.2);
+        transform: translate(var(--dx, 0px), -130px) scale(2.4);
         opacity: 0;
     }
 }
