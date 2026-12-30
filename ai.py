@@ -28,7 +28,6 @@ def fetch_url_text(url: str, max_chars: int = 12000) -> str:
     )
     with urlopen(req, timeout=8) as resp:
         raw = resp.read().decode("utf-8", errors="ignore")
-    # Quick tag strip for HTML; swap in BeautifulSoup if you already have it
     text = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", raw, flags=re.S | re.I)
     text = re.sub(r"<[^>]+>", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
@@ -42,6 +41,7 @@ def _normalize_workflow(data: dict, source_label: str) -> dict:
     if not isinstance(questions, list):
         questions = []
     data["questions"] = questions[:5]
+    data.setdefault("status", "ok")
     data.setdefault("title", source_label or "Application Action Plan")
     data.setdefault("overall_flow", [])
     data.setdefault("deadlines", [])
@@ -77,9 +77,12 @@ def analyze_guidelines(raw_text: str) -> dict:
         "you MUST respond strictly in English. Translate all titles, questions, "
         "option labels, overall flow steps, checklist items, reasons, and deadline labels "
         "into plain English.\n\n"
-        "IMPORTANT: Always return at least 3 (and at most 5) screening questions in "
-        "'questions' whenever any eligibility, deadline, document, or residency condition "
-        "could vary. Never return an empty 'questions' list for an application guideline.\n\n"
+        "IMPORTANT SPECIFICITY RULE: If the input is only a general university admissions "
+        "overview or lists multiple majors without specifying one program/major, set "
+        "status to 'not_specific'.\n\n"
+        "IMPORTANT: When status is 'ok', always return at least 3 (and at most 5) screening "
+        "questions in 'questions' whenever any eligibility, deadline, document, or residency "
+        "condition could vary.\n\n"
         f"JSON Schema Example:\n{json.dumps(template['schema'], indent=2)}"
     )
 
@@ -102,8 +105,8 @@ def analyze_guidelines(raw_text: str) -> dict:
             parsed = json.loads(response.text)
             workflow = _normalize_workflow(parsed, "Application Action Plan")
 
-            # One quick retry if the model skipped questions on a URL/short input
-            if not workflow["questions"]:
+            # status가 ok인데 질문이 비어있을 때만 1회 재시도
+            if workflow.get("status") == "ok" and not workflow["questions"]:
                 retry = client.models.generate_content(
                     model=model,
                     contents=[

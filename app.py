@@ -2,6 +2,7 @@ import io
 import time
 import os
 import json
+import sqlite3
 import requests
 from bs4 import BeautifulSoup
 from pypdf import PdfReader
@@ -9,6 +10,32 @@ from flask import Flask, render_template, request, jsonify
 from ai import analyze_guidelines
 
 app = Flask(__name__)
+DB_PATH = os.path.join(app.root_path, "history.db")
+
+
+def init_db():
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                data_json TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        conn.commit()
+
+
+def save_to_history(title: str, data: dict) -> int:
+    with sqlite3.connect(DB_PATH) as conn:
+        cur = conn.execute(
+            "INSERT INTO history (title, data_json) VALUES (?, ?)",
+            (title, json.dumps(data, ensure_ascii=False)),
+        )
+        conn.commit()
+        return cur.lastrowid
 
 
 def extract_text_from_url(url: str) -> str:
@@ -51,15 +78,24 @@ def analyze():
     url = request.form.get("url_input", "").strip()
     text = request.form.get("text_input", "").strip()
 
+    has_pdf = bool(pdf and pdf.filename)
+    has_url = bool(url)
+    has_text = bool(text)
+
+    # 단일 입력만 허용
+    filled_count = sum([has_pdf, has_url, has_text])
+    if filled_count == 0:
+        return fail("Please upload a PDF, enter a link, or paste text.")
+    if filled_count > 1:
+        return fail("Please provide only ONE input at a time (PDF, URL, or Text).")
+
     try:
-        if pdf and pdf.filename:
+        if has_pdf:
             raw_text = extract_text_from_pdf(pdf.stream)
-        elif url:
+        elif has_url:
             raw_text = extract_text_from_url(url)
-        elif text:
-            raw_text = text[:20000]
         else:
-            return fail("Please upload a PDF, enter a link, or paste text.")
+            raw_text = text[:20000]
     except Exception as e:
         print(e, flush=True)
         return fail("We couldn't read that file or link. Try pasting the text instead.")
@@ -67,11 +103,12 @@ def analyze():
     print(f"Reading input: {time.time() - start:.1f}s, {len(raw_text)} characters", flush=True)
 
     if len(raw_text.strip()) < 40:
-        if pdf and pdf.filename:
+        if has_pdf:
             return fail("We found very little text in this PDF. It may be scanned, so try pasting the text.")
-        if url:
+        if has_url:
             return fail("We found very little text on this page. Try copying the text and pasting it.")
         return fail("This text is too short or doesn't have enough information.")
+
     try:
         start = time.time()
         parsed = analyze_guidelines(raw_text)
@@ -83,10 +120,53 @@ def analyze():
     status = parsed.get("status")
     if status == "not_application":
         return fail("This doesn't look like an application guide. Try a page about applying or registering.", 422)
+    if status == "not_specific":
+        return fail(
+            "This input doesn't specify a particular program or major. "
+            "Please provide the admissions page or document for the specific major you want to apply to.",
+            422,
+        )
     if status == "not_enough_info" or not parsed.get("checklist_items"):
         return fail("There isn't enough information to make a plan.", 422)
+
+    # AI가 생성한 간략한 제목으로 DB에 자동 저장
+    auto_title = (parsed.get("title") or "Untitled Application Plan").strip()
+    history_id = save_to_history(auto_title, parsed)
+    parsed["_history_id"] = history_id
+
     return jsonify(parsed)
 
+
+@app.route("/api/history", methods=["GET"])
+def get_history():
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT id, title, data_json, created_at FROM history ORDER BY id DESC"
+        ).fetchall()
+
+    items = []
+    for row in rows:
+        items.append(
+            {
+                "id": row["id"],
+                "title": row["title"],
+                "created_at": row["created_at"],
+                "data": json.loads(row["data_json"]),
+            }
+        )
+    return jsonify(items)
+
+
+@app.route("/api/history/<int:item_id>", methods=["DELETE"])
+def delete_history(item_id: int):
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("DELETE FROM history WHERE id = ?", (item_id,))
+        conn.commit()
+    return jsonify({"deleted": True, "id": item_id})
+
+
+init_db()
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)

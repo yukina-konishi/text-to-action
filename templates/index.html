@@ -31,14 +31,14 @@
 
     <header class="app-header">
         <h1>BrewMyPlan</h1>
-        <p class="subtitle">Turn long instructions into a simple, step-by-step action plan in seconds.</p>
+        <p class="subtitle">Turn long university application instructions into a simple, step-by-step action plan in seconds.</p>
     </header>
 
     <main class="container">
         <!-- STEP 1: Input Section -->
         <section id="step-input" class="card active">
-            <h2>1. Add Your Ingredients</h2>
-            <p class="helper">Drop a file, paste a link, or add text. Then click the magic wand!</p>
+            <h2>1. Add One Ingredient</h2>
+            <p class="helper">Choose <strong>one</strong> university application input: upload a PDF, paste a link, or input text. Then click the magic wand!</p>
 
             <form id="analyze-form">
                 <div class="input-row-grid">
@@ -69,49 +69,40 @@
                     </div>
                 </div>
 
+                <!-- Specific major hint (below inputs, above cauldron) -->
+                <p class="specific-hint">
+                    Please provide the link or document for a <strong>specific department or major</strong> (not a general university admissions page).
+                </p>
+
                 <!-- Cauldron & Magic Wand Area -->
                 <div class="brewing-stage">
                     <div class="cauldron-wrapper" id="cauldron-wrapper">
-                        <!-- Smoke particles coming out of the pot -->
                         <div class="pot-smoke-container" id="pot-smoke-container"></div>
 
-                        <!-- Cute Potion Making Pot SVG -->
                         <svg class="cauldron-svg" viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg" aria-label="Magic cauldron">
-                            <!-- Shadow -->
                             <ellipse cx="110" cy="164" rx="70" ry="10" fill="rgba(58, 50, 143, 0.14)"/>
-                            <!-- Feet -->
                             <path d="M70 142 L58 162 L78 162 L86 146 Z" fill="#23213A"/>
                             <path d="M150 142 L162 162 L142 162 L134 146 Z" fill="#23213A"/>
-                            <!-- Side handles -->
                             <path d="M36 90 C18 90, 18 118, 38 118" fill="none" stroke="#3A328F" stroke-width="7" stroke-linecap="round"/>
                             <path d="M184 90 C202 90, 202 118, 182 118" fill="none" stroke="#3A328F" stroke-width="7" stroke-linecap="round"/>
-                            <!-- Pot body -->
                             <ellipse cx="110" cy="108" rx="76" ry="52" fill="#2E2A4A"/>
-                            <!-- Highlight on pot -->
                             <path d="M56 105 C56 80, 72 72, 82 70" fill="none" stroke="#4F46B8" stroke-width="8" stroke-linecap="round" opacity="0.5"/>
-                            <!-- Decorative band -->
                             <path d="M38 104 Q110 124 182 104" fill="none" stroke="#F2A93B" stroke-width="3" stroke-dasharray="6 6" opacity="0.7"/>
-                            <!-- Rim -->
                             <ellipse cx="110" cy="60" rx="68" ry="18" fill="#23213A"/>
                             <ellipse cx="110" cy="60" rx="58" ry="13" fill="#4ADE80" class="potion-liquid"/>
-                            <!-- Bubbles -->
                             <circle cx="92" cy="59" r="5" fill="#BBF7D0" class="bubble b1"/>
                             <circle cx="122" cy="62" r="4" fill="#BBF7D0" class="bubble b2"/>
                             <circle cx="108" cy="54" r="3" fill="#DCFCE7" class="bubble b3"/>
                         </svg>
                     </div>
 
-                    <!-- Magic Wand Submit Button -->
                     <button type="submit" id="convert-btn" class="wand-btn" title="Click to brew your action plan!">
                         <svg class="wand-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-                            <!-- Sparkles around wand -->
                             <text x="12" y="34" font-size="18" class="wand-sparkle sp1">✨</text>
                             <text x="72" y="24" font-size="14" class="wand-sparkle sp2">✦</text>
                             <text x="20" y="88" font-size="12" class="wand-sparkle sp3">★</text>
-                            <!-- Wand stick -->
                             <line x1="34" y1="36" x2="96" y2="98" stroke="#4F46B8" stroke-width="10" stroke-linecap="round"/>
                             <line x1="34" y1="36" x2="96" y2="98" stroke="#3A328F" stroke-width="4" stroke-linecap="round" opacity="0.4"/>
-                            <!-- Wand tip star -->
                             <path d="M32 16 L37 29 L50 30 L39 38 L42 51 L32 43 L22 51 L25 38 L14 30 L27 29 Z" fill="#F2A93B" stroke="#23213A" stroke-width="2" stroke-linejoin="round"/>
                         </svg>
                         <span class="wand-label">Click the Wand!</span>
@@ -119,7 +110,6 @@
                 </div>
             </form>
 
-           
             <p id="loading-msg" class="loading hidden">Stirring the potion and building your questions...</p>
             <p id="error-msg" class="error hidden"></p>
         </section>
@@ -147,40 +137,25 @@
                     </div>
                 </div>
 
-                <!-- Wizard on the right facing left towards the question -->
                 <div class="wizard-side">
                     <svg class="wizard-svg" viewBox="0 0 220 300" xmlns="http://www.w3.org/2000/svg" aria-label="Friendly wizard looking left">
-                        <!-- Magic flame / glow in left hand -->
                         <path d="M52 130 C30 110, 32 82, 50 66 C48 84, 62 90, 62 112 C74 102, 76 122, 62 136 Z" fill="#F2A93B" opacity="0.85" class="wizard-flame"/>
                         <circle cx="48" cy="100" r="3" fill="#FFFDF8" class="wand-sparkle sp1"/>
                         <circle cx="62" cy="84" r="2.5" fill="#FFFDF8" class="wand-sparkle sp2"/>
-                        <!-- Cape back -->
                         <path d="M115 110 L170 278 L135 282 L105 130 Z" fill="#23213A"/>
-                        <!-- Robe body -->
                         <path d="M98 118 L142 118 L160 280 L68 280 Z" fill="#3A328F"/>
-                        <!-- Robe front panel -->
                         <path d="M108 118 L132 118 L138 280 L96 280 Z" fill="#ECEAFB" opacity="0.85"/>
-                        <!-- Belt -->
                         <path d="M92 178 Q118 186 144 178" fill="none" stroke="#F2A93B" stroke-width="6" stroke-linecap="round"/>
-                        <!-- Left sleeve extending left -->
                         <path d="M96 128 L56 148 L64 166 L104 148 Z" fill="#4F46B8"/>
-                        <!-- Hand -->
                         <circle cx="54" cy="154" r="8" fill="#FCD5B5"/>
-                        <!-- Beard -->
                         <path d="M96 92 C90 120, 92 162, 118 168 C134 152, 134 118, 128 92 Z" fill="#F3F4F6"/>
-                        <!-- Face facing left -->
                         <circle cx="110" cy="86" r="20" fill="#FCD5B5"/>
-                        <!-- Eye facing left -->
                         <circle cx="101" cy="84" r="2.5" fill="#23213A"/>
-                        <!-- Cute smile facing left -->
                         <path d="M97 92 Q102 96 107 92" fill="none" stroke="#23213A" stroke-width="2" stroke-linecap="round"/>
-                        <!-- Wizard Hat -->
                         <ellipse cx="114" cy="72" rx="42" ry="9" fill="#4F46B8"/>
                         <path d="M84 71 L114 14 L142 71 Z" fill="#4F46B8"/>
                         <path d="M114 14 C128 16, 138 28, 134 38 C126 30, 120 34, 116 42 Z" fill="#4F46B8"/>
-                        <!-- Hat band -->
                         <path d="M89 65 Q114 70 139 65" fill="none" stroke="#23213A" stroke-width="5"/>
-                        <!-- Collar clasp -->
                         <circle cx="128" cy="122" r="5" fill="#F2A93B"/>
                     </svg>
                 </div>
@@ -191,24 +166,31 @@
         <section id="step-result" class="card hidden">
             <div class="result-header-row">
                 <h2 id="res-title">Your Personal Action Plan</h2>
-                <!-- Small Wizard on the right -->
-                <svg class="wizard-svg-small" viewBox="0 0 220 300" xmlns="http://www.w3.org/2000/svg" aria-label="Small wizard">
-                    <path d="M52 130 C30 110, 32 82, 50 66 C48 84, 62 90, 62 112 C74 102, 76 122, 62 136 Z" fill="#F2A93B" opacity="0.85" class="wizard-flame"/>
-                    <path d="M115 110 L170 278 L135 282 L105 130 Z" fill="#23213A"/>
-                    <path d="M98 118 L142 118 L160 280 L68 280 Z" fill="#3A328F"/>
-                    <path d="M108 118 L132 118 L138 280 L96 280 Z" fill="#ECEAFB" opacity="0.85"/>
-                    <path d="M92 178 Q118 186 144 178" fill="none" stroke="#F2A93B" stroke-width="6" stroke-linecap="round"/>
-                    <path d="M96 128 L56 148 L64 166 L104 148 Z" fill="#4F46B8"/>
-                    <circle cx="54" cy="154" r="8" fill="#FCD5B5"/>
-                    <path d="M96 92 C90 120, 92 162, 118 168 C134 152, 134 118, 128 92 Z" fill="#F3F4F6"/>
-                    <circle cx="110" cy="86" r="20" fill="#FCD5B5"/>
-                    <circle cx="101" cy="84" r="2.5" fill="#23213A"/>
-                    <path d="M97 92 Q102 96 107 92" fill="none" stroke="#23213A" stroke-width="2" stroke-linecap="round"/>
-                    <ellipse cx="114" cy="72" rx="42" ry="9" fill="#4F46B8"/>
-                    <path d="M84 71 L114 14 L142 71 Z" fill="#4F46B8"/>
-                    <path d="M89 65 Q114 70 139 65" fill="none" stroke="#23213A" stroke-width="5"/>
-                    <circle cx="128" cy="122" r="5" fill="#F2A93B"/>
-                </svg>
+                <div class="header-right-actions">
+                    <svg class="wizard-svg-small" viewBox="0 0 220 300" xmlns="http://www.w3.org/2000/svg" aria-label="Small wizard">
+                        <path d="M52 130 C30 110, 32 82, 50 66 C48 84, 62 90, 62 112 C74 102, 76 122, 62 136 Z" fill="#F2A93B" opacity="0.85" class="wizard-flame"/>
+                        <path d="M115 110 L170 278 L135 282 L105 130 Z" fill="#23213A"/>
+                        <path d="M98 118 L142 118 L160 280 L68 280 Z" fill="#3A328F"/>
+                        <path d="M108 118 L132 118 L138 280 L96 280 Z" fill="#ECEAFB" opacity="0.85"/>
+                        <path d="M92 178 Q118 186 144 178" fill="none" stroke="#F2A93B" stroke-width="6" stroke-linecap="round"/>
+                        <path d="M96 128 L56 148 L64 166 L104 148 Z" fill="#4F46B8"/>
+                        <circle cx="54" cy="154" r="8" fill="#FCD5B5"/>
+                        <path d="M96 92 C90 120, 92 162, 118 168 C134 152, 134 118, 128 92 Z" fill="#F3F4F6"/>
+                        <circle cx="110" cy="86" r="20" fill="#FCD5B5"/>
+                        <circle cx="101" cy="84" r="2.5" fill="#23213A"/>
+                        <path d="M97 92 Q102 96 107 92" fill="none" stroke="#23213A" stroke-width="2" stroke-linecap="round"/>
+                        <ellipse cx="114" cy="72" rx="42" ry="9" fill="#4F46B8"/>
+                        <path d="M84 71 L114 14 L142 71 Z" fill="#4F46B8"/>
+                        <path d="M89 65 Q114 70 139 65" fill="none" stroke="#23213A" stroke-width="5"/>
+                        <circle cx="128" cy="122" r="5" fill="#F2A93B"/>
+                    </svg>
+                    <button type="button" id="restart-btn" class="home-icon-btn" title="Brew Another Document (Home)" aria-label="Home">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 11.5L12 4l9 7.5"/>
+                            <path d="M5 10.5V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1v-9.5"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
 
             <div class="tab-bar">
@@ -251,9 +233,50 @@
             <p class="disclaimer">
                 Always check the official application page before applying.
             </p>
-
-            <button type="button" id="restart-btn" class="btn-secondary restart-btn">Brew Another Document</button>
         </section>
+
+        <!-- STEP 4: History & Compare Section -->
+        <section id="step-history" class="card hidden">
+            <div class="history-header-row">
+                <div>
+                    <h2>Saved History & Compare</h2>
+                    <p class="helper">Select saved applications below to compare requirements and deadlines side by side.</p>
+                </div>
+                <button type="button" id="history-home-btn" class="home-icon-btn" title="Go Home" aria-label="Home">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 11.5L12 4l9 7.5"/>
+                        <path d="M5 10.5V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1v-9.5"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="history-list" class="history-list"></div>
+            <p id="history-empty-msg" class="helper hidden">No saved plans yet. Brew a document first!</p>
+
+            <div class="history-actions">
+                <button type="button" id="compare-btn" class="btn-primary">Compare</button>
+            </div>
+            <p id="history-error-msg" class="error hidden"></p>
+
+            <!-- Comparison Output -->
+            <div id="compare-results" class="compare-results hidden">
+                <div class="result-block">
+                    <h3>Requirements Comparison</h3>
+                    <div id="compare-requirements-grid" class="compare-grid"></div>
+                </div>
+
+                <div class="result-block">
+                    <h3>Deadlines Comparison</h3>
+                    <div id="compare-deadlines-legend" class="deadlines-legend"></div>
+                    <div id="compare-calendars" class="calendars-strip"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- History Button: outside card template, bottom-right below the card -->
+        <div id="history-btn-bar" class="history-btn-bar">
+            <button type="button" id="open-history-btn" class="history-btn">History</button>
+        </div>
     </main>
 
     <script src="{{ url_for('static', filename='script.js') }}"></script>
