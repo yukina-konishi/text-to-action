@@ -260,15 +260,42 @@ function selectAnswer(qId, value) {
     }
 }
 
+const MISSING_HINTS = {
+    requirements: "Entry requirements: check your programme page or How to apply",
+    documents: "Required documents: add a page under How to apply",
+    deadlines: "Deadline: add a page under Deadlines",
+    steps: "How to apply: add a page under How to apply",
+};
+
+function showMissing(missing) {
+    const box = document.getElementById("res-missing");
+    const list = document.getElementById("res-missing-list");
+    list.innerHTML = "";
+    (missing || []).filter((key) => MISSING_HINTS[key]).forEach((key) => {
+        const li = document.createElement("li");
+        li.textContent = `⚠️ ${MISSING_HINTS[key]}`;
+        list.appendChild(li);
+    });
+    box.classList.toggle("hidden", list.children.length === 0);
+}
+
+// Go back to the input page and keep what the user already added
+document.getElementById("add-page-btn").addEventListener("click", () => {
+    stepResult.classList.add("hidden");
+    stepInput.classList.remove("hidden");
+    updateHistoryButtonVisibility("input");
+});
+
 function renderResult() {
     stepResult.classList.remove("hidden");
     updateHistoryButtonVisibility("result");
     showTab("flow");
+    showMissing(analysisData.missing);
     document.getElementById("res-title").textContent = analysisData.title || "Your Personal Action Plan";
 
     // 1. Overall Flow
     const flowSteps = analysisData.overall_flow || [];
-    document.getElementById("res-flow-heading").textContent = `Overall Flow (${flowSteps.length} Steps)`;
+    document.getElementById("res-flow-heading").textContent = `Overall Flow (${flowSteps.length} Step(s))`;
     const flowDiv = document.getElementById("res-flow");
     flowDiv.innerHTML = "";
 
@@ -354,6 +381,14 @@ function renderResult() {
     });
 }
 
+// Adds text safely: it is shown as text and never run as HTML
+function addDotAndText(parent, color, text) {
+    const dot = document.createElement("span");
+    dot.className = "legend-dot";
+    dot.style.background = color;
+    parent.append(dot, ` ${text}`);
+}
+
 // Reusable multi-month calendar renderer (supports multiple colors on the same date)
 function renderMultiCalendars(deadlines, legendDiv, stripDiv) {
     legendDiv.innerHTML = "";
@@ -388,7 +423,7 @@ function renderMultiCalendars(deadlines, legendDiv, stripDiv) {
 
         const item = document.createElement("div");
         item.className = "legend-item";
-        item.innerHTML = `<span class="legend-dot" style="background:${color}"></span> ${dl.date} — ${displayLabel}`;
+        addDotAndText(item, color, `${dl.date} — ${displayLabel}`);
         legendDiv.appendChild(item);
     });
 
@@ -516,16 +551,22 @@ async function loadHistoryList() {
             const textWrap = document.createElement("div");
             textWrap.className = "history-text-wrap";
 
-            const titleSpan = document.createElement("span");
-            titleSpan.className = "history-item-title";
-            titleSpan.textContent = item.title;
+            const data = item.data || {};
+            const addLine = (tag, className, text) => {
+                const el = document.createElement(tag);
+                el.className = className;
+                el.textContent = text;
+                textWrap.appendChild(el);
+            };
 
-            const dateSpan = document.createElement("span");
-            dateSpan.className = "history-item-date";
-            dateSpan.textContent = item.created_at;
+            // database time is UTC, so convert it to the user's local time
+            const saved = new Date(item.created_at.replace(" ", "T") + "Z");
 
-            textWrap.appendChild(titleSpan);
-            textWrap.appendChild(dateSpan);
+            const degree = data.degree || "Other";
+            addLine("span", `degree-badge degree-${degree.toLowerCase()}`, degree);
+            addLine("span", "history-item-title", data.programme || item.title);
+            addLine("span", "history-item-uni", data.university || "University not saved");
+            addLine("span", "history-item-date", `Saved ${saved.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`);
 
             label.appendChild(checkbox);
             label.appendChild(textWrap);
@@ -599,7 +640,7 @@ function renderComparison(selectedItems) {
 
         const heading = document.createElement("h4");
         heading.className = "compare-card-title";
-        heading.innerHTML = `<span class="legend-dot" style="background:${color}"></span> ${entry.title}`;
+        addDotAndText(heading, color, entry.title);
         card.appendChild(heading);
 
         const reqItems = [...(data.checklist_items || [])].sort((a, b) => {
@@ -620,7 +661,10 @@ function renderComparison(selectedItems) {
                 const li = document.createElement("li");
                 li.className = req.is_always_required ? "req-always" : "req-cond";
                 const badge = req.is_always_required ? "Required" : "Conditional";
-                li.innerHTML = `<span class="req-badge ${req.is_always_required ? "always" : "cond"}">${badge}</span> ${req.title}`;
+                const badgeEl = document.createElement("span");
+                badgeEl.className = `req-badge ${req.is_always_required ? "always" : "cond"}`;
+                badgeEl.textContent = badge;
+                li.append(badgeEl, ` ${req.title}`);
                 ul.appendChild(li);
             });
             card.appendChild(ul);
@@ -648,3 +692,22 @@ function renderComparison(selectedItems) {
         renderMultiCalendars(combinedDeadlines, legendDiv, stripDiv);
     }
 }
+
+// =========================================
+// Highlight the input boxes that have something in them
+// =========================================
+const analyzeForm = document.getElementById("analyze-form");
+
+function markFilledInputs() {
+    pdfInput.closest(".input-box-dropzone").classList.toggle("filled", pdfInput.files.length > 0);
+    urlInput.closest(".input-box-inner").classList.toggle("filled", urlInput.value.trim() !== "");
+    textInput.closest(".input-box-inner").classList.toggle("filled", textInput.value.trim() !== "");
+    for (const box of analyzeForm.querySelectorAll(".extra-pages textarea")) {
+        box.classList.toggle("filled", box.value.trim() !== "");
+    }
+}
+
+analyzeForm.addEventListener("input", markFilledInputs);
+analyzeForm.addEventListener("change", markFilledInputs);
+// reset clears the values just after this event, so wait a moment
+analyzeForm.addEventListener("reset", () => setTimeout(markFilledInputs));

@@ -962,3 +962,27 @@ button:disabled {
         gap: 12px;
     }
 }
+
+/* Extra pages and missing information */
+.extra-pages { margin-top: 18px; }
+.extra-pages label { display: block; margin-top: 10px; font-weight: 700; color: var(--main-dark); }
+.extra-pages label span { font-weight: 400; color: var(--muted); }
+.extra-pages textarea { width: 100%; padding: 10px 12px; font: inherit; font-size: 0.9rem; border: 2px solid var(--line); border-radius: 14px; resize: vertical; }
+.missing-box { margin-bottom: 16px; padding: 14px 18px; background: #FFF4DD; border: 2px solid var(--accent); border-radius: 16px; }
+.missing-box ul { margin: 6px 0 10px; }
+
+/* History cards */
+.history-text-wrap { align-items: flex-start; gap: 2px; }
+.history-item-uni { font-size: 0.92rem; }
+.degree-badge { font-size: 0.75rem; font-weight: 700; padding: 1px 10px; border-radius: 999px; background: #E5E7EB; color: #374151; }
+.degree-bachelor { background: #DCFCE7; color: #166534; }
+.degree-master { background: #E0E7FF; color: #3730A3; }
+.degree-phd { background: #FEF3C7; color: #92400E; }
+
+/* Boxes that already have something in them */
+.input-box-dropzone.filled,
+.input-box-inner.filled,
+.extra-pages textarea.filled {
+    background: var(--soft);
+    border: 2px solid var(--main);
+}

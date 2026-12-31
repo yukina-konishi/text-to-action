@@ -1,4 +1,5 @@
 import io
+import re
 import time
 import os
 import json
@@ -28,8 +29,23 @@ def init_db():
         conn.commit()
 
 
+def plan_key(data: dict):
+    """Same university + programme + degree means it is the same application."""
+    parts = [
+        re.sub(r"[\W_]+", "", str(data.get(name) or "").casefold())
+        for name in ("university", "programme", "degree")
+    ]
+    return tuple(parts) if all(parts) else None
+
+
 def save_to_history(title: str, data: dict) -> int:
+    key = plan_key(data)
     with sqlite3.connect(DB_PATH) as conn:
+        # remove older copies of the same application, then save the newest one
+        if key:
+            for row_id, data_json in conn.execute("SELECT id, data_json FROM history").fetchall():
+                if plan_key(json.loads(data_json)) == key:
+                    conn.execute("DELETE FROM history WHERE id = ?", (row_id,))
         cur = conn.execute(
             "INSERT INTO history (title, data_json) VALUES (?, ?)",
             (title, json.dumps(data, ensure_ascii=False)),
@@ -91,18 +107,35 @@ def analyze():
 
     try:
         if has_pdf:
-            raw_text = extract_text_from_pdf(pdf.stream)
+            main_text = extract_text_from_pdf(pdf.stream)
         elif has_url:
-            raw_text = extract_text_from_url(url)
+            main_text = extract_text_from_url(url)
         else:
-            raw_text = text[:20000]
+            main_text = text
     except Exception as e:
         print(e, flush=True)
         return fail("We couldn't read that file or link. Try pasting the text instead.")
 
+    sources = [("PROGRAMME PAGE", main_text)]
+    for field, label in [("extra_deadlines", "DEADLINES PAGE"), ("extra_admission", "ADMISSION PAGE")]:
+        value = request.form.get(field, "").strip()
+        if not value:
+            continue
+        try:
+            if re.fullmatch(r"https?://\S+", value):
+                value = extract_text_from_url(value)
+        except Exception as e:
+            print(e, flush=True)
+            return fail(f"We couldn't read the {label.lower()} link. Try pasting its text instead.")
+        sources.append((label, value))
+
+    # each page gets a fair share of the text limit
+    limit = 30000 // len(sources)
+    raw_text = "\n\n".join(f"=== {label} ===\n{body[:limit]}" for label, body in sources)
+
     print(f"Reading input: {time.time() - start:.1f}s, {len(raw_text)} characters", flush=True)
 
-    if len(raw_text.strip()) < 40:
+    if sum(len(body.strip()) for _, body in sources) < 40:
         if has_pdf:
             return fail("We found very little text in this PDF. It may be scanned, so try pasting the text.")
         if has_url:
@@ -119,7 +152,9 @@ def analyze():
 
     status = parsed.get("status")
     if status == "not_application":
-        return fail("This doesn't look like an application guide. Try a page about applying or registering.", 422)
+        return fail("This doesn't look like a university application. Try a Bachelor's, Master's or PhD admission page.", 422)
+    if status == "mismatch":
+        return fail("These pages seem to be about different universities or degree levels. Use pages for one programme.", 422)
     if status == "not_specific":
         return fail(
             "This input doesn't specify a particular program or major. "
@@ -130,7 +165,8 @@ def analyze():
         return fail("There isn't enough information to make a plan.", 422)
 
     # AI가 생성한 간략한 제목으로 DB에 자동 저장
-    auto_title = (parsed.get("title") or "Untitled Application Plan").strip()
+    names = [str(parsed.get(n) or "").strip() for n in ("programme", "degree", "university")]
+    auto_title = " · ".join(n for n in names if n) or (parsed.get("title") or "Untitled Application Plan").strip()
     history_id = save_to_history(auto_title, parsed)
     parsed["_history_id"] = history_id
 
