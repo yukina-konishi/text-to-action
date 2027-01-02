@@ -19,13 +19,58 @@ def load_template() -> dict:
 def _normalize_workflow(data: dict) -> dict:
     if not isinstance(data, dict):
         data = {}
-    questions = data.get("questions")
-    data["questions"] = questions[:5] if isinstance(questions, list) else []
+
     data.setdefault("status", "ok")
     data.setdefault("title", "Application Action Plan")
     data.setdefault("overall_flow", [])
     data.setdefault("deadlines", [])
     data.setdefault("checklist_items", [])
+
+    raw_questions = data.get("questions") if isinstance(data.get("questions"), list) else []
+    checklist_items = data["checklist_items"] if isinstance(data["checklist_items"], list) else []
+
+    # 1) Keep only well-formed questions with at least 2 valid options
+    valid_questions = []
+    valid_options_map = {}
+    for q in raw_questions:
+        if not isinstance(q, dict):
+            continue
+        q_id = str(q.get("id") or "").strip()
+        q_text = str(q.get("text") or "").strip()
+        options = q.get("options") if isinstance(q.get("options"), list) else []
+        clean_options = [
+            {"label": str(o.get("label") or "").strip(), "value": str(o.get("value") or "").strip()}
+            for o in options
+            if isinstance(o, dict) and str(o.get("label") or "").strip() and str(o.get("value") or "").strip()
+        ]
+        # Skip "Not sure" if the model accidentally added it
+        clean_options = [o for o in clean_options if o["value"].lower() != "not_sure"]
+        if q_id and q_text and len(clean_options) >= 2:
+            valid_questions.append({"id": q_id, "text": q_text, "options": clean_options})
+            valid_options_map[q_id] = {o["value"] for o in clean_options}
+
+    # 2) Clean checklist conditions and track which question IDs are actually used
+    used_q_ids = set()
+    for item in checklist_items:
+        if not isinstance(item, dict):
+            continue
+        if item.get("is_always_required"):
+            continue
+        cond_q = str(item.get("condition_q") or "").strip()
+        cond_val = str(item.get("condition_val") or "").strip()
+        if cond_q in valid_options_map and cond_val in valid_options_map[cond_q]:
+            used_q_ids.add(cond_q)
+        else:
+            # If the condition doesn't match a real question/option, make it always required
+            item["is_always_required"] = True
+            item["condition_q"] = ""
+            item["condition_val"] = ""
+
+    # 3) Drop any unused/unnecessary questions and cap at 5
+    filtered_questions = [q for q in valid_questions if q["id"] in used_q_ids][:5]
+
+    data["questions"] = filtered_questions
+    data["checklist_items"] = checklist_items
     return data
 
 
@@ -44,7 +89,7 @@ def analyze_guidelines(raw_text: str) -> dict:
         api_key=api_key,
         http_options=types.HttpOptions(timeout=60000),  # 60 seconds
     )
-    
+
     for model in MODELS:
         try:
             response = client.models.generate_content(
@@ -53,7 +98,7 @@ def analyze_guidelines(raw_text: str) -> dict:
                 config=types.GenerateContentConfig(
                     system_instruction=system_instruction,
                     response_mime_type="application/json",
-                    temperature=0.2,
+                    temperature=0.1,
                 ),
             )
             print(f"Used model: {model}", flush=True)
