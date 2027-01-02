@@ -31,14 +31,14 @@
 
     <header class="app-header">
         <h1>BrewMyPlan</h1>
-        <p class="subtitle">Turn long university application instructions into a simple, step-by-step action plan in seconds.</p>
+        <p class="subtitle">Long application rules, simple steps.</p>
     </header>
 
     <main class="container">
         <!-- STEP 1: Input Section -->
         <section id="step-input" class="card active">
-            <h2>1. Add One Ingredient</h2>
-            <p class="helper">Choose <strong>one</strong> university application input: upload a PDF, paste a link, or input text. Then click the magic wand!</p>
+            <h2>Add your programme page</h2>
+            <p class="helper">Pick <strong>one</strong>: PDF, link, or text.</p>
 
             <form id="analyze-form">
                 <div class="input-row-grid">
@@ -64,15 +64,22 @@
                     <div class="input-box">
                         <label for="text_input" class="input-box-title">Input Text</label>
                         <div class="input-box-inner">
-                            <textarea id="text_input" name="text_input" placeholder="Paste the dense rules here..."></textarea>
+                            <textarea id="text_input" name="text_input" placeholder="Paste text"></textarea>
                         </div>
                     </div>
                 </div>
 
                 <!-- Specific major hint (below inputs, above cauldron) -->
-                <p class="specific-hint">
-                    Please provide the link or document for a <strong>specific department or major</strong> (not a general university admissions page).
-                </p>
+                <p class="specific-hint">Use the page for <strong>your major</strong>.</p>
+
+                <!-- Optional extra pages for the same programme -->
+                <div class="extra-pages">
+                    <p class="helper"><strong>More pages</strong> (optional)</p>
+                    <label for="extra_deadlines">Deadlines</label>
+                    <textarea id="extra_deadlines" name="extra_deadlines" rows="2" placeholder="Link or text"></textarea>
+                    <label for="extra_admission">How to apply</label>
+                    <textarea id="extra_admission" name="extra_admission" rows="2" placeholder="Link or text"></textarea>
+                </div>
 
                 <!-- Cauldron & Magic Wand Area -->
                 <div class="brewing-stage">
@@ -191,6 +198,12 @@
                         </svg>
                     </button>
                 </div>
+            </div>
+
+            <div id="res-missing" class="missing-box hidden">
+                <strong>Not found in your pages:</strong>
+                <ul id="res-missing-list"></ul>
+                <button type="button" id="add-page-btn">Add another page</button>
             </div>
 
             <div class="tab-bar">
