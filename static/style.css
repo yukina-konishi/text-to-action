@@ -986,3 +986,8 @@ button:disabled {
     background: var(--soft);
     border: 2px solid var(--main);
 }
+
+/* View and Delete buttons in history */
+.history-row-buttons { display: flex; gap: 8px; flex-shrink: 0; }
+.history-view-btn { font: inherit; font-size: 0.85rem; font-weight: 700; padding: 6px 14px; color: #fff; background: var(--main); border: 1px solid var(--main); border-radius: 10px; cursor: pointer; }
+.history-view-btn:hover { background: var(--main-dark); }

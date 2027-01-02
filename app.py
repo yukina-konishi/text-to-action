@@ -167,10 +167,37 @@ def analyze():
     # AI가 생성한 간략한 제목으로 DB에 자동 저장
     names = [str(parsed.get(n) or "").strip() for n in ("programme", "degree", "university")]
     auto_title = " · ".join(n for n in names if n) or (parsed.get("title") or "Untitled Application Plan").strip()
+    # keep what the user typed, so a saved plan can be opened and completed later
+    parsed["_sources"] = {
+        "url_input": url if has_url else "",
+        # a file box can't be refilled, so keep the text from the PDF instead
+        "text_input": main_text[:20000] if has_pdf else text,
+        "extra_deadlines": request.form.get("extra_deadlines", "").strip(),
+        "extra_admission": request.form.get("extra_admission", "").strip(),
+    }
     history_id = save_to_history(auto_title, parsed)
     parsed["_history_id"] = history_id
 
     return jsonify(parsed)
+
+
+@app.route("/api/history/<int:item_id>/answers", methods=["POST"])
+def save_answers(item_id):
+    answers = request.get_json(silent=True)
+    if not isinstance(answers, dict):
+        return jsonify({"error": "Invalid answers."}), 400
+    with sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute("SELECT data_json FROM history WHERE id = ?", (item_id,)).fetchone()
+        if not row:
+            return jsonify({"error": "Not found."}), 404
+        data = json.loads(row[0])
+        data["_answers"] = answers
+        conn.execute(
+            "UPDATE history SET data_json = ? WHERE id = ?",
+            (json.dumps(data, ensure_ascii=False), item_id),
+        )
+        conn.commit()
+    return jsonify({"ok": True})
 
 
 @app.route("/api/history", methods=["GET"])
