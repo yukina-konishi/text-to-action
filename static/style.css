@@ -228,17 +228,27 @@ h2 {
     position: absolute;
     bottom: 0;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(134, 239, 172, 0.85) 0%, rgba(167, 139, 250, 0.45) 60%, transparent 100%);
-    animation: smokeRise 1.6s ease-out forwards;
+    background: radial-gradient(
+        circle,
+        rgba(74, 222, 128, 0.95) 0%,
+        rgba(139, 92, 246, 0.75) 55%,
+        rgba(79, 70, 184, 0.35) 80%,
+        transparent 100%
+    );
+    filter: blur(1px);
+    animation: smokeRise 2.5s ease-out forwards;
 }
 
 @keyframes smokeRise {
     0% {
-        transform: translate(0, 0) scale(0.4);
-        opacity: 0.9;
+        transform: translate(0, 0) scale(0.5);
+        opacity: 0.95;
+    }
+    40% {
+        opacity: 0.85;
     }
     100% {
-        transform: translate(var(--dx, 0px), -110px) scale(2.2);
+        transform: translate(var(--dx, 0px), -130px) scale(2.4);
         opacity: 0;
     }
 }
@@ -944,25 +954,6 @@ button:disabled {
     color: #92400E;
 }
 
-@media (max-width: 680px) {
-    .input-row-grid {
-        grid-template-columns: 1fr;
-    }
-    .question-layout {
-        flex-direction: column-reverse;
-    }
-    .wizard-side {
-        flex: none;
-    }
-    .wizard-svg {
-        width: 130px;
-    }
-    .brewing-stage {
-        flex-direction: column;
-        gap: 12px;
-    }
-}
-
 /* Extra pages and missing information */
 .extra-pages { margin-top: 18px; }
 .extra-pages label { display: block; margin-top: 10px; font-weight: 700; color: var(--main-dark); }
@@ -987,7 +978,225 @@ button:disabled {
     border: 2px solid var(--main);
 }
 
-/* View and Delete buttons in history */
-.history-row-buttons { display: flex; gap: 8px; flex-shrink: 0; }
-.history-view-btn { font: inherit; font-size: 0.85rem; font-weight: 700; padding: 6px 14px; color: #fff; background: var(--main); border: 1px solid var(--main); border-radius: 10px; cursor: pointer; }
-.history-view-btn:hover { background: var(--main-dark); }
+/* =========================================
+   Top-Left How to Use Button (Magnifier) & Tooltip
+   ========================================= */
+.help-icon-btn {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: #FFFDF5;
+    color: var(--main-dark);
+    box-shadow: 0 6px 16px rgba(242, 169, 59, 0.25);
+    transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+}
+
+.help-icon-btn:hover {
+    background: #FFF4DD;
+    transform: translateY(-2px) scale(1.06);
+    box-shadow: 0 10px 22px rgba(242, 169, 59, 0.35);
+}
+
+.help-tooltip {
+    position: absolute;
+    left: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%) translateX(-4px);
+    white-space: nowrap;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--main-dark);
+    color: #FFFDF8;
+    font-size: 0.85rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s, transform 0.15s;
+    box-shadow: 0 6px 14px rgba(35, 33, 58, 0.2);
+}
+
+.help-tooltip::after {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 6px solid transparent;
+    border-right-color: var(--main-dark);
+}
+
+.help-icon-btn:hover .help-tooltip,
+.help-icon-btn:focus-visible .help-tooltip {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+}
+
+/* =========================================
+   How to Use Popup Modal
+   ========================================= */
+.help-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(35, 33, 58, 0.45);
+    backdrop-filter: blur(4px);
+}
+
+.help-modal-card {
+    position: relative;
+    width: 100%;
+    max-width: 700px;
+    background: var(--card);
+    border: 3px solid var(--accent);
+    border-radius: 24px;
+    padding: 32px;
+    box-shadow: 0 20px 50px rgba(35, 33, 58, 0.25);
+    animation: helpPopIn 0.22s ease-out;
+}
+
+@keyframes helpPopIn {
+    0% { transform: scale(0.92); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+.help-close-btn {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    background: white;
+    color: var(--ink);
+    font-size: 1.5rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.help-close-btn:hover {
+    background: var(--soft);
+    border-color: var(--main);
+    color: var(--main-dark);
+}
+
+.help-modal-layout {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.help-modal-text {
+    flex: 1;
+}
+
+.help-modal-text h2 {
+    margin: 0 0 6px;
+    color: var(--main-dark);
+}
+
+.help-intro {
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 1rem;
+}
+
+.help-steps {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 14px;
+}
+
+.help-steps li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    background: white;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    line-height: 1.5;
+}
+
+.help-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--ink);
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.help-steps li div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.help-steps li span {
+    color: var(--muted);
+    font-size: 0.92rem;
+}
+
+.help-wizard-side {
+    flex: 0 0 175px;
+    display: flex;
+    justify-content: center;
+}
+
+@media (max-width: 680px) {
+    .input-row-grid {
+        grid-template-columns: 1fr;
+    }
+    .question-layout {
+        flex-direction: column-reverse;
+    }
+    .wizard-side {
+        flex: none;
+    }
+    .wizard-svg {
+        width: 130px;
+    }
+    .brewing-stage {
+        flex-direction: column;
+        gap: 12px;
+    }
+    .help-icon-btn {
+        top: 12px;
+        left: 12px;
+        width: 42px;
+        height: 42px;
+    }
+    .help-modal-layout {
+        flex-direction: column-reverse;
+        text-align: left;
+    }
+    .help-wizard-side {
+        flex: none;
+    }
+    .help-modal-card {
+        padding: 24px 20px;
+    }
+}
