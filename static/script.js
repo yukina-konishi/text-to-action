@@ -253,7 +253,6 @@ function selectAnswer(qId, value) {
     if (currentQIndex < analysisData.questions.length) {
         renderQuestion();
     } else {
-        saveAnswers();
         playPoofTransition(() => {
             stepQuestion.classList.add("hidden");
             renderResult();
@@ -579,19 +578,8 @@ async function loadHistoryList() {
             delBtn.textContent = "Delete";
             delBtn.addEventListener("click", () => deleteHistoryItem(item.id));
 
-            const viewBtn = document.createElement("button");
-            viewBtn.type = "button";
-            viewBtn.className = "history-view-btn";
-            viewBtn.title = "Open this saved plan";
-            viewBtn.textContent = "View";
-            viewBtn.addEventListener("click", () => openSavedPlan(item));
-
-            const buttons = document.createElement("div");
-            buttons.className = "history-row-buttons";
-            buttons.append(viewBtn, delBtn);
-
             row.appendChild(label);
-            row.appendChild(buttons);
+            row.appendChild(delBtn);
             listDiv.appendChild(row);
         });
     } catch (err) {
@@ -599,37 +587,6 @@ async function loadHistoryList() {
         errMsg.textContent = "Failed to load saved history.";
         errMsg.classList.remove("hidden");
     }
-}
-
-// Remember the answers, so View can go straight to the result
-function saveAnswers() {
-    if (!analysisData._history_id) return;
-    fetch(`/api/history/${analysisData._history_id}/answers`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(userAnswers),
-    }).catch((err) => console.error(err));
-}
-
-function openSavedPlan(item) {
-    // put this plan's inputs back, so "Add another page" keeps them
-    analyzeForm.reset();
-    fileNameDisplay.textContent = "Click to upload PDF";
-    document.getElementById("error-msg").classList.add("hidden");
-    for (const [name, value] of Object.entries(item.data._sources || {})) {
-        analyzeForm.elements[name].value = value;
-    }
-
-    const data = { ...item.data, _history_id: item.id };
-    const hasQuestions = data.questions && data.questions.length > 0;
-    if (hasQuestions && !data._answers) {
-        startSession(data); // never answered, so ask the questions first
-        return;
-    }
-    analysisData = data;
-    userAnswers = { ...(data._answers || {}) };
-    stepHistory.classList.add("hidden");
-    renderResult();
 }
 
 async function deleteHistoryItem(id) {
@@ -754,3 +711,34 @@ analyzeForm.addEventListener("input", markFilledInputs);
 analyzeForm.addEventListener("change", markFilledInputs);
 // reset clears the values just after this event, so wait a moment
 analyzeForm.addEventListener("reset", () => setTimeout(markFilledInputs));
+
+// =========================================
+// How to Use Popup Modal
+// =========================================
+const howToUseBtn = document.getElementById("how-to-use-btn");
+const helpModal = document.getElementById("help-modal");
+const closeHelpBtn = document.getElementById("close-help-btn");
+
+function closeHelpModal() {
+    if (helpModal) helpModal.classList.add("hidden");
+}
+
+if (howToUseBtn && helpModal && closeHelpBtn) {
+    howToUseBtn.addEventListener("click", () => {
+        helpModal.classList.remove("hidden");
+    });
+
+    closeHelpBtn.addEventListener("click", closeHelpModal);
+
+    // 바깥 어두운 배경 클릭 시 닫기
+    helpModal.addEventListener("click", (e) => {
+        if (e.target === helpModal) closeHelpModal();
+    });
+
+    // ESC 키로 닫기
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !helpModal.classList.contains("hidden")) {
+            closeHelpModal();
+        }
+    });
+}
