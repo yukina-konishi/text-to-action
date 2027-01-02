@@ -41,7 +41,6 @@ def plan_key(data: dict):
 def save_to_history(title: str, data: dict) -> int:
     key = plan_key(data)
     with sqlite3.connect(DB_PATH) as conn:
-        # remove older copies of the same application, then save the newest one
         if key:
             for row_id, data_json in conn.execute("SELECT id, data_json FROM history").fetchall():
                 if plan_key(json.loads(data_json)) == key:
@@ -98,7 +97,6 @@ def analyze():
     has_url = bool(url)
     has_text = bool(text)
 
-    # 단일 입력만 허용
     filled_count = sum([has_pdf, has_url, has_text])
     if filled_count == 0:
         return fail("Please upload a PDF, enter a link, or paste text.")

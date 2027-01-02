@@ -253,6 +253,7 @@ function selectAnswer(qId, value) {
     if (currentQIndex < analysisData.questions.length) {
         renderQuestion();
     } else {
+        saveAnswers();
         playPoofTransition(() => {
             stepQuestion.classList.add("hidden");
             renderResult();
@@ -578,8 +579,19 @@ async function loadHistoryList() {
             delBtn.textContent = "Delete";
             delBtn.addEventListener("click", () => deleteHistoryItem(item.id));
 
+            const viewBtn = document.createElement("button");
+            viewBtn.type = "button";
+            viewBtn.className = "history-view-btn";
+            viewBtn.title = "Open this saved plan";
+            viewBtn.textContent = "View";
+            viewBtn.addEventListener("click", () => openSavedPlan(item));
+
+            const buttons = document.createElement("div");
+            buttons.className = "history-row-buttons";
+            buttons.append(viewBtn, delBtn);
+
             row.appendChild(label);
-            row.appendChild(delBtn);
+            row.appendChild(buttons);
             listDiv.appendChild(row);
         });
     } catch (err) {
@@ -587,6 +599,37 @@ async function loadHistoryList() {
         errMsg.textContent = "Failed to load saved history.";
         errMsg.classList.remove("hidden");
     }
+}
+
+// Remember the answers, so View can go straight to the result
+function saveAnswers() {
+    if (!analysisData._history_id) return;
+    fetch(`/api/history/${analysisData._history_id}/answers`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(userAnswers),
+    }).catch((err) => console.error(err));
+}
+
+function openSavedPlan(item) {
+    // put this plan's inputs back, so "Add another page" keeps them
+    analyzeForm.reset();
+    fileNameDisplay.textContent = "Click to upload PDF";
+    document.getElementById("error-msg").classList.add("hidden");
+    for (const [name, value] of Object.entries(item.data._sources || {})) {
+        analyzeForm.elements[name].value = value;
+    }
+
+    const data = { ...item.data, _history_id: item.id };
+    const hasQuestions = data.questions && data.questions.length > 0;
+    if (hasQuestions && !data._answers) {
+        startSession(data); // never answered, so ask the questions first
+        return;
+    }
+    analysisData = data;
+    userAnswers = { ...(data._answers || {}) };
+    stepHistory.classList.add("hidden");
+    renderResult();
 }
 
 async function deleteHistoryItem(id) {
